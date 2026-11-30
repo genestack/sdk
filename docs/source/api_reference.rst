@@ -107,7 +107,11 @@ File Types
 File Permissions
 ----------------
 
-.. autoclass:: odm_sdk.file_permissions.Permissions
+.. autoclass:: odm_sdk.file_permissions.Scope
+        :members:
+        :undoc-members:
+
+.. autoclass:: odm_sdk.file_permissions.FilePermission
         :members:
         :undoc-members:
 

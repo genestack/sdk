@@ -28,17 +28,10 @@ class ShareUtil(Application):
 
             Allows finding files via search, reading files' content and modifying files' metainfo
 
-        .. attribute:: SHARE
-
-            Allows finding files via search, reading files' content and sharing them with other
-            groups. This permissions type only allows sharing by group members from the same
-            organization as the file owner. When sharing, non-owners are only allowed to set
-            permissions that are the same or narrower that they currently have for the given file.
-
+        Both values allow export. Only the owner of a file can share it.
         """
         VIEW = "VIEW"
         EDIT = "EDIT"
-        SHARE = "SHARE"
 
     def share_files_for_view(self, file_accessions, group_accession):
         """
@@ -85,8 +78,7 @@ class ShareUtil(Application):
         :type permissions: str | collections.Iterable[str]
 
         :raises GenestackServerException: if some of the given files cannot be shared by the current
-                user (i.e. he doesn't own them or doesn't have the
-                :attr:`ShareUtil.Permissions.SHARE` permission).
+                user (i.e. the user does not own them).
         """
         permissions = self.__to_list(permissions)
         self.__share(file_accessions, group_accession, 'shareFiles', permissions)
