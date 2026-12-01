@@ -6,7 +6,7 @@ from .exceptions import (GenestackAuthenticationException, GenestackBaseExceptio
                                   GenestackVersionException)
 from .connection import Connection, Application
 from .file_types import FileTypes
-from .file_permissions import Permissions
+from .file_permissions import FilePermission, Scope
 from .metainfo_scalar_values import *
 from .bio_meta_keys import BioMetaKeys
 from .metainfo import Metainfo

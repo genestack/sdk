@@ -1,6 +1,16 @@
 from copy import deepcopy
 
-from odm_sdk import FileTypes, GenestackException, Permissions, validate_constant
+from odm_sdk import FilePermission, FileTypes, GenestackException, Scope, validate_constant
+
+
+def _scoped_permission(scope, permission):
+    if not validate_constant(Scope, scope):
+        raise GenestackException("Invalid scope: %s" % scope)
+    if not validate_constant(FilePermission, permission) or permission == FilePermission.EXPORT:
+        raise GenestackException("Invalid permission: %s" % permission)
+    if scope == Scope.SUMMARY and permission != FilePermission.VIEW:
+        raise GenestackException("Scope SUMMARY admits only VIEW")
+    return {'scope': scope, 'permission': permission}
 
 
 class FileFilter(object):
@@ -121,11 +131,13 @@ class ActualPermissionFileFilter(FileFilter):
     Filter to select files for which the current user has a specific permission.
     See :ref:`permissions`.
     """
-    def __init__(self, permission):
+    def __init__(self, scope, permission):
+        """
+        :param scope: one of the :class:`~odm_sdk.file_permissions.Scope` values
+        :param permission: one of the :class:`~odm_sdk.file_permissions.FilePermission` values
+        """
         super(ActualPermissionFileFilter, self).__init__()
-        if not validate_constant(Permissions, permission):
-            raise GenestackException("Invalid permission")
-        self._dict.update({'access': permission})
+        self._dict.update({'access': _scoped_permission(scope, permission)})
 
 
 class FixedValueFileFilter(FileFilter):
@@ -151,11 +163,16 @@ class PermissionFileFilter(FileFilter):
     Filter to select files for which a specific group has a specific permission.
     See :ref:`permissions`.
     """
-    def __init__(self, group, permission):
+    def __init__(self, group, scope, permission):
+        """
+        :param group: accession of the group
+        :param scope: one of the :class:`~odm_sdk.file_permissions.Scope` values
+        :param permission: one of the :class:`~odm_sdk.file_permissions.FilePermission` values
+        """
         super(PermissionFileFilter, self).__init__()
-        if not validate_constant(Permissions, permission):
-            raise GenestackException("Invalid permission")
-        self._dict.update({'permission': {'group': group, 'value': permission}})
+        attributes = _scoped_permission(scope, permission)
+        attributes['group'] = group
+        self._dict.update({'permission': attributes})
 
 
 class NotFileFilter(FileFilter):
