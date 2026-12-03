@@ -18,12 +18,12 @@ Application
         :members:
         :show-inheritance:
 
-.. _DataImporter:
+.. _DictionaryUtil:
 
-DataImporter
-------------
+DictionaryUtil
+--------------
 
-.. autoclass:: odm_sdk.DataImporter
+.. autoclass:: odm_sdk.DictionaryUtil
         :members:
         :show-inheritance:
 
@@ -107,7 +107,11 @@ File Types
 File Permissions
 ----------------
 
-.. autoclass:: odm_sdk.file_permissions.Permissions
+.. autoclass:: odm_sdk.file_permissions.Scope
+        :members:
+        :undoc-members:
+
+.. autoclass:: odm_sdk.file_permissions.FilePermission
         :members:
         :undoc-members:
 
