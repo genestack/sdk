@@ -30,6 +30,8 @@ def share_study(share_params):
 def __handle_error_and_exit_with_code(e, study_accession):
     raw_to_custom_error_map = {
         r'File .* not found': f'Study with accession {study_accession} does not exist',
+        # The first pattern is the message of the current server, the second is the message of older servers.
+        r'Only the owner of the file .* can do this action': 'Only the owner can share a study.',
         r'Not enough user permissions to call method .*': 'Only the owner can share a study.'
     }
 
