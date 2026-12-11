@@ -39,7 +39,6 @@ setup(
             'odm-update-dictionary = odm_sdk.scripts.dictionaries.load_init_share_dictionaries:main',
             'odm-curate-study = odm_sdk.scripts.study_management.create_curation_file:main',
             'odm-delete-study = odm_sdk.scripts.delete_study_or_template:main',
-            'odm-share-study = odm_sdk.scripts.study_management.share_study_with_group:main',
             'odm-geo-prepare = odm_sdk.scripts.study_management.GEO_prepare:main',
         ],
     },

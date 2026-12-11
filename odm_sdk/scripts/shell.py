@@ -5,7 +5,6 @@ import sys
 from datetime import datetime
 
 from odm_sdk.shell import Command, GenestackShell
-from odm_sdk import ShareUtil
 
 APPLICATION_SHELL = 'genestack/shell'
 
@@ -58,19 +57,8 @@ class Time(Call):
         print('Execution time: %s' % (datetime.now() - start))
 
 
-class Groups(Command):
-    DESCRIPTION = 'print information about user groups'
-    COMMAND = 'groups'
-
-    def run(self):
-        share_util = ShareUtil(self.connection)
-        print('User groups:')
-        for accession, name in share_util.get_available_sharing_groups().items():
-            print('  %s (%s)' % (name, accession))
-
-
 class Shell(GenestackShell):
-    COMMAND_LIST = [Time, Call, Groups]
+    COMMAND_LIST = [Time, Call]
 
     def get_commands_for_help(self):
         commands = GenestackShell.get_commands_for_help(self)

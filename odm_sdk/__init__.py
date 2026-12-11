@@ -13,7 +13,6 @@ from .metainfo import Metainfo
 from .genome_query import GenomeQuery
 from .utils import get_connection, get_user, make_connection_parser, validate_constant
 from .file_filters import *
-from .share_util import ShareUtil
 from .files_util import FilesUtil, SortOrder, SpecialFolders
 from .groups_util import GroupsUtil
 from .dictionary_util import DictionaryUtil

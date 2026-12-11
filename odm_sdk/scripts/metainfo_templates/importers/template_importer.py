@@ -7,7 +7,7 @@ import sys
 
 from odm_sdk import (Application, FilesUtil, GenestackException,
                               GenestackServerException, SpecialFolders,
-                              GroupsUtil, ShareUtil)
+                              GroupsUtil)
 
 from . import json_validation, template_technical_fields
 from .dictionary_search import DictionarySearch
@@ -31,7 +31,6 @@ class TemplateImporter(Application):
         super(TemplateImporter, self).__init__(connection)
 
         self._files_util = FilesUtil(connection)
-        self._share_util = ShareUtil(connection)
         self._dictionary_search = DictionarySearch(connection)
         self._groups_util = GroupsUtil(connection)
         self._import_template_folder = self._get_import_template_folder()
