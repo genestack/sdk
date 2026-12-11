@@ -45,15 +45,6 @@ GroupsUtil
         :members:
         :show-inheritance:
 
-.. _ShareUtil:
-
-ShareUtil
----------
-
-.. autoclass:: odm_sdk.ShareUtil
-        :members:
-        :show-inheritance:
-
 .. _TaskLogViewer:
 
 TaskLogViewer
