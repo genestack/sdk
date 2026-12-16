@@ -5,6 +5,8 @@
 # .dockerignore. The Makefile builds these targets:
 #
 #   sdist        the sdist; no tests. `make push` builds it with IMAGE_PUSH docker or none
+#   dist         the sdist alone, with the sdist of the odm-api it pins, as a directory to
+#                install odm-sdk from: compose's odm-sdk-dist, which init installs
 #   pypi-upload  the sdist, uploaded by twine. `make push` builds it with IMAGE_PUSH registry
 #                or full, as CI does
 #   test         tox run-parallel: pytest on the image's Python
@@ -68,6 +70,16 @@ RUN --mount=type=cache,target=/root/.cache \
     uvx envsubst < requirements-internal.txt.envtpl > requirements-internal.txt \
  && uvx envsubst < odm_sdk/version.py.envtpl > odm_sdk/version.py \
  && python3 setup.py sdist
+
+# The sdist of odm-api that dist ships beside odm-sdk's. compose passes its own build of
+# odm-api (openapi's python-client-dist) as the named context of this name, which replaces
+# this empty stage; without it, dist holds odm-sdk alone.
+FROM scratch AS odm_api_dist
+
+FROM scratch AS dist
+
+COPY --from=sdist /app/dist/ /
+COPY --from=odm_api_dist / /
 
 FROM ${SONAR_SCANNER_IMAGE} AS sonarcloud
 
