@@ -14,7 +14,7 @@ from odm_sdk.scripts.import_ODM_data import ImportParams, do_import, ParserAstSt
 from odm_sdk.scripts.token_auth import add_host_argument, add_token_arguments, prevent_redundant_parameters
 
 JOB_API_PATH = "frontend/rs/genestack/job/default-released"
-INTEGRATION_LINK_PATH = "frontend/rs/genestack/integrationCurator/default-released/integration/link"
+INTEGRATION_LINK_PATH = "api/v1/integration/link"
 
 
 @contextmanager

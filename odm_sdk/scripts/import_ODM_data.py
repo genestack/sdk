@@ -51,18 +51,9 @@ TRAILING_ACC_RE = r'\[([A-Z]+[0-9]+)\]$'
 TRAILING_ACC_RE = re.compile(TRAILING_ACC_RE)
 
 LOAD_RETRIES = 60
-INTEGRATION_PREFIX = "integrationCurator/%s/integration/link/"
-FILE_ENDPOINTS_DICT = {"study": "studyCurator/%s/studies",
-                       "samples": "sampleCurator/%s/samples",
-                       "variant": "variantCurator/%s/variant/vcf",
-                       "expression": "expressionCurator/%s/expression/gct",
-                       "flow-cytometry": "flowCytometryCurator/%s/flow-cytometry/facs"}
-LINK_ENDPOINTS_DICT = {"samples_to_study": "sample/%s/to/study/%s",
-                       "variant_to_sample": "variant/%s/to/sample/%s",
-                       "flow-cytometry_to_sample": "flow-cytometry/%s/to/sample/%s",
-                       "expression_to_sample": "expression/%s/to/sample/%s"}  # type: dict
-LINK_ENDPOINTS_DICT = {k: INTEGRATION_PREFIX + v
-                       for k, v in LINK_ENDPOINTS_DICT.items()}
+# The common endpoints of the REST API: one path for the users and the curators
+PUBLIC_API_PREFIX = 'api/v1'
+INTEGRATION_LINK_PATH = PUBLIC_API_PREFIX + '/integration/link'
 
 # how long to wait for ETL jobs to be finished (in seconds)
 ETL_WAITING_TIMEOUT = 30 * 60
@@ -246,8 +237,8 @@ class TemplateAccessionSupplier:
 
 def get_study(params):
     response = requests.get(
-        url='{0}/frontend/rs/genestack/studyUser/{1}/studies/{2}'.format(
-            params.SERVER, params.APP_VERSION, params.study_accession),
+        url='{0}/{1}/studies/{2}'.format(
+            params.SERVER, PUBLIC_API_PREFIX, params.study_accession),
         headers=params.headers)
     return response
 
@@ -316,8 +307,7 @@ def _get_etl_source_from_url(url):
 
 def link_mappings(mapping_file_acc, expression_acc, params):
     """ Link gene-tx mapping to expression data """
-    url = '{}/{}/integrationCurator/{}/links'.format(params.SERVER, COMMON_URL_PREFIX,
-                                                     params.APP_VERSION)
+    url = '{}/{}/links'.format(params.SERVER, PUBLIC_API_PREFIX)
     payload = [{'firstId': expression_acc,
                 'firstType': 'expressionGroup',
                 'secondId': mapping_file_acc,
@@ -624,8 +614,8 @@ def add_and_link_samples(params, study, sample_link):
 
 def get_libs_preps_by_study(file_type, params, study):
     link_word = {'libraries': 'library', 'preparations': 'preparation'}[file_type]
-    url = ('{}/{}/integrationCurator/{}/integration/link/{}/group/by/study/{}'
-           ''.format(params.SERVER, COMMON_URL_PREFIX, params.APP_VERSION, link_word, study))
+    url = ('{}/{}/{}/group/by/study/{}'
+           ''.format(params.SERVER, INTEGRATION_LINK_PATH, link_word, study))
     response = requests.get(url, headers=params.headers)
     if response.ok:
         return json.loads(response.text)
@@ -740,8 +730,7 @@ def link_by_parent(what, accession_to, accession_from, params):
         # 'flow-cytometry_to_preparations':
         #     'flow_cytometry/group/{sourceId}/to/preparation/group/{targetId}',
     }
-    url = '/'.join([params.SERVER, COMMON_URL_PREFIX,
-                    INTEGRATION_PREFIX.rstrip('/') % params.APP_VERSION, ENDPOINT_DICT[what]])
+    url = '/'.join([params.SERVER, INTEGRATION_LINK_PATH, ENDPOINT_DICT[what]])
     response = requests.post(url.format(sourceId=accession_from,
                                         targetId=accession_to),
                              headers=params.headers)
