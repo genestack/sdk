@@ -307,12 +307,9 @@ def _get_etl_source_from_url(url):
 
 def link_mappings(mapping_file_acc, expression_acc, params):
     """ Link gene-tx mapping to expression data """
-    url = '{}/{}/links'.format(params.SERVER, PUBLIC_API_PREFIX)
-    payload = [{'firstId': expression_acc,
-                'firstType': 'expressionGroup',
-                'secondId': mapping_file_acc,
-                'secondType': 'geneTranscriptMapping'}]
-    resp = requests.post(url, headers=params.headers, json=payload)
+    url = ('{}/{}/xrefset/{}/to/expression/group/{}'
+           ''.format(params.SERVER, INTEGRATION_LINK_PATH, mapping_file_acc, expression_acc))
+    resp = requests.post(url, headers=params.headers)
     if not resp.ok:
         _err("Linking gene-transcription mapping '{}' to expression group '{}' failed"
              "".format(mapping_file_acc, expression_acc),

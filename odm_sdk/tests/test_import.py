@@ -10,7 +10,7 @@ from odm_sdk.scripts.import_ODM_data import ImportParams, do_import, ParserAstSt
     SaneArgumentParser, make_samples_action, \
     DeprecatedAction, make_libraries_and_preparations_action, make_cell_action, make_signal_action, \
     make_file_action, make_mapping_file_action, ETL_WAITING_TIMEOUT, ETL_SOURCES, \
-    TemplateAccessionSupplier
+    TemplateAccessionSupplier, link_mappings
 from odm_sdk.scripts.token_auth import add_host_argument, add_token_arguments, prevent_redundant_parameters
 
 JOB_API_PATH = "frontend/rs/genestack/job/default-released"
@@ -608,6 +608,46 @@ class ImportTest(unittest.TestCase):
                          f"({samples_group_accession} to {study_accession}) failed",
                          linking_error_message)
         self.assertIn("504 Gateway Time-out", linking_server_response)
+
+    @requests_mock.Mocker()
+    def test_mapping_file_is_linked_to_expression_group(self, m):
+        srv = "https://dummy.genestack.com"
+        mapping_file_accession = "GSF000100"
+        expression_accession = "GSF000200"
+        url = (f"{srv}/{INTEGRATION_LINK_PATH}/xrefset/{mapping_file_accession}"
+               f"/to/expression/group/{expression_accession}")
+        m.post(url, status_code=204)
+
+        with captured_output() as (out, _):
+            link_mappings(mapping_file_accession, expression_accession,
+                          _MockArgs(SERVER=srv, headers={"Genestack-API-Token": "aToken"}))
+
+        self.assertEqual(1, m.call_count)
+        self.assertEqual(url, m.last_request.url)
+        self.assertIsNone(m.last_request.body)
+        self.assertEqual("Successfully linked: [mapping_file_to_expression]",
+                         out.getvalue().strip())
+
+    @requests_mock.Mocker()
+    def test_mapping_file_linking_error_is_visible_to_a_user(self, m):
+        srv = "https://dummy.genestack.com"
+        mapping_file_accession = "GSF000100"
+        expression_accession = "GSF000200"
+        m.post(f"{srv}/{INTEGRATION_LINK_PATH}/xrefset/{mapping_file_accession}"
+               f"/to/expression/group/{expression_accession}",
+               text="The expression group already has a different mapping file",
+               status_code=400)
+
+        with self.assertRaises(SystemExit) as cm, captured_output() as (_, err):
+            link_mappings(mapping_file_accession, expression_accession,
+                          _MockArgs(SERVER=srv, headers={"Genestack-API-Token": "aToken"}))
+
+        self.assertEqual(1, cm.exception.code)
+        linking_error_message, linking_server_response = err.getvalue().split('\n', 1)
+        self.assertEqual(f"Linking gene-transcription mapping '{mapping_file_accession}' "
+                         f"to expression group '{expression_accession}' failed",
+                         linking_error_message)
+        self.assertIn("already has a different mapping file", linking_server_response)
 
 
 class _MockArgs(dict):
