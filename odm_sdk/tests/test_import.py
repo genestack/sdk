@@ -10,7 +10,7 @@ from odm_sdk.scripts.import_ODM_data import ImportParams, do_import, ParserAstSt
     SaneArgumentParser, make_samples_action, \
     DeprecatedAction, make_libraries_and_preparations_action, make_cell_action, make_signal_action, \
     make_file_action, make_mapping_file_action, ETL_WAITING_TIMEOUT, ETL_SOURCES, \
-    TemplateAccessionSupplier, link_mappings
+    TemplateAccessionSupplier, link_mappings, add_signals_to_parent
 from odm_sdk.scripts.token_auth import add_host_argument, add_token_arguments, prevent_redundant_parameters
 
 JOB_API_PATH = "frontend/rs/genestack/job/default-released"
@@ -648,6 +648,33 @@ class ImportTest(unittest.TestCase):
                          f"to expression group '{expression_accession}' failed",
                          linking_error_message)
         self.assertIn("already has a different mapping file", linking_server_response)
+
+    @requests_mock.Mocker()
+    def test_mapping_file_is_not_linked_to_expression_group_that_failed_to_link(self, m):
+        srv = "https://dummy.genestack.com"
+        expression_link = "s3://dummy-bucket/dummy-path/expression.gct"
+        expression_accession = "GSF000200"
+        sample_group_accession = "GSF000300"
+        mapping_file_accession = "GSF000100"
+        m.post(f"{srv}/{INTEGRATION_LINK_PATH}"
+               f"/expression/group/{expression_accession}/to/sample/group/{sample_group_accession}",
+               text="No samples match", status_code=400)
+        m.get(f"{srv}/frontend/rs/genestack/xrefsets/default-released"
+              f"/xrefsets/{mapping_file_accession}/metadata", json={})
+        failures = []
+
+        with captured_output():
+            add_signals_to_parent(
+                sample_group_accession, 'sample',
+                [{'tag': 'expression', 'value': expression_link},
+                 {'tag': 'mapping-file', 'value': mapping_file_accession}],
+                {expression_link: expression_accession},
+                _MockArgs(SERVER=srv, headers={"Genestack-API-Token": "aToken"},
+                          APP_VERSION='default-released', IGNORE_LINKING_ERRORS=True),
+                failures)
+
+        self.assertEqual(1, len(failures))
+        self.assertFalse(any('/xrefset/' in r.url for r in m.request_history))
 
 
 class _MockArgs(dict):

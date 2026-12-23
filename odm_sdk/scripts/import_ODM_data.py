@@ -1162,8 +1162,6 @@ def add_signals_to_parent(parent_prep_group, parent_prep_file_type, signal_nodes
                                            measurement_separator=separator,
                                            params=params)
                 signal_cache[url] = signal_group
-            if file_type == 'expression':
-                expression_accs.append(signal_group)
             what = '{}_to_{}'.format(file_type, parent_prep_file_type)
             try:
                 link_by_parent(what, parent_prep_group, signal_group, params)
@@ -1172,6 +1170,9 @@ def add_signals_to_parent(parent_prep_group, parent_prep_file_type, signal_nodes
                     sys.exit(1)
                 failures.append(ex)
                 continue
+            # The server links a mapping file only to an expression group in a study
+            if file_type == 'expression':
+                expression_accs.append(signal_group)
         elif file_type == 'mapping-file':
             # mapping file is always the last node, if present
             if is_acc(url):
