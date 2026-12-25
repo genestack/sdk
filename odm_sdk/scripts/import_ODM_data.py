@@ -656,10 +656,17 @@ def add_and_link_libs_preps_cells(
     else:
         print("{ft} were added successfully ({ft} group accession is {acc})"
               "".format(ft=file_type, acc=group_acc))
-    link_by_parent(what="{}_to_{}".format(file_type, parent_node['tag']),
-                   accession_from=group_acc,
-                   accession_to=samples_group,
-                   params=params)
+    try:
+        link_by_parent(what="{}_to_{}".format(file_type, parent_node['tag']),
+                       accession_from=group_acc,
+                       accession_to=samples_group,
+                       params=params)
+    except GroupLinkingError as ex:
+        # link_by_parent has printed the error of the server
+        if not params.IGNORE_LINKING_ERRORS:
+            sys.exit(1)
+        failures.append(ex)
+        return group_acc
     try:
         if file_type != 'cells':
             # TODO remove this check when https://genestack.atlassian.net/browse/ODM-7793 will be fixed
