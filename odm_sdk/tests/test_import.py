@@ -1,6 +1,7 @@
 import argparse
 import sys
 import unittest
+from unittest import mock
 from contextlib import contextmanager
 from io import StringIO
 
@@ -10,7 +11,7 @@ from odm_sdk.scripts.import_ODM_data import ImportParams, do_import, ParserAstSt
     SaneArgumentParser, make_samples_action, \
     DeprecatedAction, make_libraries_and_preparations_action, make_cell_action, make_signal_action, \
     make_file_action, make_mapping_file_action, ETL_WAITING_TIMEOUT, ETL_SOURCES, \
-    TemplateAccessionSupplier, link_mappings, add_signals_to_parent
+    TemplateAccessionSupplier, link_mappings, add_signals_to_parent, add_and_link_libs_preps_cells
 from odm_sdk.scripts.token_auth import add_host_argument, add_token_arguments, prevent_redundant_parameters
 
 JOB_API_PATH = "frontend/rs/genestack/job/default-released"
@@ -676,6 +677,41 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(1, len(failures))
         self.assertFalse(any('/xrefset/' in r.url for r in m.request_history))
 
+
+    def _link_libraries_with_403(self, ignore_linking_errors):
+        srv = "https://dummy.genestack.com"
+        libraries_group, samples_group = "GSF020177", "GSF020176"
+        failures = []
+        params = ImportParams(
+            server=srv,
+            headers={"Genestack-API-Token": "aToken"},
+            ignore_linking_errors=ignore_linking_errors
+        )
+        imported = ({"result": {"groupAccession": libraries_group}}, False)
+        with requests_mock.Mocker() as m, \
+                mock.patch("odm_sdk.scripts.import_ODM_data._async_import", return_value=imported), \
+                captured_output() as (out, err):
+            m.post(f"{srv}/{INTEGRATION_LINK_PATH}"
+                   f"/library/group/{libraries_group}/to/sample/group/{samples_group}",
+                   text="You have no edit access to the study GSF020175.", status_code=403)
+            result = add_and_link_libs_preps_cells(
+                samples_group, "s3://dummy-bucket/libraries.tsv", "libraries", params,
+                "GSF020175", failures, {"tag": "samples"}
+            )
+        return result, failures, err.getvalue()
+
+    def test_library_linking_error_stops_the_import(self):
+        with self.assertRaises(SystemExit) as cm:
+            self._link_libraries_with_403(ignore_linking_errors=False)
+        self.assertEqual(1, cm.exception.code)
+
+    def test_library_linking_error_is_skipped_with_ignore_linking_errors(self):
+        result, failures, err = self._link_libraries_with_403(ignore_linking_errors=True)
+
+        self.assertEqual("GSF020177", result)
+        self.assertEqual(1, len(failures))
+        self.assertIn("Linking libraries to samples (GSF020177 to GSF020176) failed", err)
+        self.assertIn("You have no edit access to the study GSF020175.", err)
 
 class _MockArgs(dict):
     def __getattr__(self, item):
