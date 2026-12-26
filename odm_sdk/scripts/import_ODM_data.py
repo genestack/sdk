@@ -307,12 +307,9 @@ def _get_etl_source_from_url(url):
 
 def link_mappings(mapping_file_acc, expression_acc, params):
     """ Link gene-tx mapping to expression data """
-    url = '{}/{}/links'.format(params.SERVER, PUBLIC_API_PREFIX)
-    payload = [{'firstId': expression_acc,
-                'firstType': 'expressionGroup',
-                'secondId': mapping_file_acc,
-                'secondType': 'geneTranscriptMapping'}]
-    resp = requests.post(url, headers=params.headers, json=payload)
+    url = ('{}/{}/xrefset/{}/to/expression/group/{}'
+           ''.format(params.SERVER, INTEGRATION_LINK_PATH, mapping_file_acc, expression_acc))
+    resp = requests.post(url, headers=params.headers)
     if not resp.ok:
         _err("Linking gene-transcription mapping '{}' to expression group '{}' failed"
              "".format(mapping_file_acc, expression_acc),
@@ -1172,8 +1169,6 @@ def add_signals_to_parent(parent_prep_group, parent_prep_file_type, signal_nodes
                                            measurement_separator=separator,
                                            params=params)
                 signal_cache[url] = signal_group
-            if file_type == 'expression':
-                expression_accs.append(signal_group)
             what = '{}_to_{}'.format(file_type, parent_prep_file_type)
             try:
                 link_by_parent(what, parent_prep_group, signal_group, params)
@@ -1182,6 +1177,9 @@ def add_signals_to_parent(parent_prep_group, parent_prep_file_type, signal_nodes
                     sys.exit(1)
                 failures.append(ex)
                 continue
+            # The server links a mapping file only to an expression group in a study
+            if file_type == 'expression':
+                expression_accs.append(signal_group)
         elif file_type == 'mapping-file':
             # mapping file is always the last node, if present
             if is_acc(url):

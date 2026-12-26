@@ -11,7 +11,7 @@ from odm_sdk.scripts.import_ODM_data import ImportParams, do_import, ParserAstSt
     SaneArgumentParser, make_samples_action, \
     DeprecatedAction, make_libraries_and_preparations_action, make_cell_action, make_signal_action, \
     make_file_action, make_mapping_file_action, ETL_WAITING_TIMEOUT, ETL_SOURCES, \
-    TemplateAccessionSupplier, add_and_link_libs_preps_cells
+    TemplateAccessionSupplier, link_mappings, add_signals_to_parent, add_and_link_libs_preps_cells
 from odm_sdk.scripts.token_auth import add_host_argument, add_token_arguments, prevent_redundant_parameters
 
 JOB_API_PATH = "frontend/rs/genestack/job/default-released"
@@ -609,6 +609,73 @@ class ImportTest(unittest.TestCase):
                          f"({samples_group_accession} to {study_accession}) failed",
                          linking_error_message)
         self.assertIn("504 Gateway Time-out", linking_server_response)
+
+    @requests_mock.Mocker()
+    def test_mapping_file_is_linked_to_expression_group(self, m):
+        srv = "https://dummy.genestack.com"
+        mapping_file_accession = "GSF000100"
+        expression_accession = "GSF000200"
+        url = (f"{srv}/{INTEGRATION_LINK_PATH}/xrefset/{mapping_file_accession}"
+               f"/to/expression/group/{expression_accession}")
+        m.post(url, status_code=204)
+
+        with captured_output() as (out, _):
+            link_mappings(mapping_file_accession, expression_accession,
+                          _MockArgs(SERVER=srv, headers={"Genestack-API-Token": "aToken"}))
+
+        self.assertEqual(1, m.call_count)
+        self.assertEqual(url, m.last_request.url)
+        self.assertIsNone(m.last_request.body)
+        self.assertEqual("Successfully linked: [mapping_file_to_expression]",
+                         out.getvalue().strip())
+
+    @requests_mock.Mocker()
+    def test_mapping_file_linking_error_is_visible_to_a_user(self, m):
+        srv = "https://dummy.genestack.com"
+        mapping_file_accession = "GSF000100"
+        expression_accession = "GSF000200"
+        m.post(f"{srv}/{INTEGRATION_LINK_PATH}/xrefset/{mapping_file_accession}"
+               f"/to/expression/group/{expression_accession}",
+               text="The expression group already has a different mapping file",
+               status_code=400)
+
+        with self.assertRaises(SystemExit) as cm, captured_output() as (_, err):
+            link_mappings(mapping_file_accession, expression_accession,
+                          _MockArgs(SERVER=srv, headers={"Genestack-API-Token": "aToken"}))
+
+        self.assertEqual(1, cm.exception.code)
+        linking_error_message, linking_server_response = err.getvalue().split('\n', 1)
+        self.assertEqual(f"Linking gene-transcription mapping '{mapping_file_accession}' "
+                         f"to expression group '{expression_accession}' failed",
+                         linking_error_message)
+        self.assertIn("already has a different mapping file", linking_server_response)
+
+    @requests_mock.Mocker()
+    def test_mapping_file_is_not_linked_to_expression_group_that_failed_to_link(self, m):
+        srv = "https://dummy.genestack.com"
+        expression_link = "s3://dummy-bucket/dummy-path/expression.gct"
+        expression_accession = "GSF000200"
+        sample_group_accession = "GSF000300"
+        mapping_file_accession = "GSF000100"
+        m.post(f"{srv}/{INTEGRATION_LINK_PATH}"
+               f"/expression/group/{expression_accession}/to/sample/group/{sample_group_accession}",
+               text="No samples match", status_code=400)
+        m.get(f"{srv}/frontend/rs/genestack/xrefsets/default-released"
+              f"/xrefsets/{mapping_file_accession}/metadata", json={})
+        failures = []
+
+        with captured_output():
+            add_signals_to_parent(
+                sample_group_accession, 'sample',
+                [{'tag': 'expression', 'value': expression_link},
+                 {'tag': 'mapping-file', 'value': mapping_file_accession}],
+                {expression_link: expression_accession},
+                _MockArgs(SERVER=srv, headers={"Genestack-API-Token": "aToken"},
+                          APP_VERSION='default-released', IGNORE_LINKING_ERRORS=True),
+                failures)
+
+        self.assertEqual(1, len(failures))
+        self.assertFalse(any('/xrefset/' in r.url for r in m.request_history))
 
 
     def _link_libraries_with_403(self, ignore_linking_errors):
