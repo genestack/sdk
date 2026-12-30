@@ -51,7 +51,7 @@ TRAILING_ACC_RE = r'\[([A-Z]+[0-9]+)\]$'
 TRAILING_ACC_RE = re.compile(TRAILING_ACC_RE)
 
 LOAD_RETRIES = 60
-# The common endpoints of the REST API: one path for the users and the curators
+# The common endpoints of the REST API: one path for all users
 PUBLIC_API_PREFIX = 'api/v1'
 INTEGRATION_LINK_PATH = PUBLIC_API_PREFIX + '/integration/link'
 
